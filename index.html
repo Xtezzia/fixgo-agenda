@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>FixGo / Dr. Auto — Citas</title>
+  <style>
+    :root{
+      --bg:#0b1220; --card:#101b33; --card2:#0e1730;
+      --txt:#eaf0ff; --muted:#a9b7df; --line:#22345f;
+      --ok:#3ddc97; --warn:#ffcc66; --bad:#ff6b6b; --accent:#6aa8ff;
+      --shadow: 0 10px 30px rgba(0,0,0,.25);
+      --radius: 18px;
+      --pad: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    body{ margin:0; font-family:var(--sans); background:linear-gradient(180deg,#08102a 0%, #050a14 100%); color:var(--txt); }
+    header{
+      position:sticky; top:0; z-index:5;
+      padding: 16px 16px 12px;
+      background: rgba(5,10,20,.85);
+      backdrop-filter: blur(12px);
+      border-bottom:1px solid rgba(34,52,95,.5);
+    }
+    h1{ margin:0; font-size:18px; letter-spacing:.2px; }
+    .sub{ margin-top:6px; color:var(--muted); font-size:12px; }
+    main{ padding: 14px 16px 70px; max-width: 1100px; margin: 0 auto; }
+    .grid{ display:grid; grid-template-columns: 1.1fr .9fr; gap:14px; }
+    @media (max-width: 980px){ .grid{ grid-template-columns:1fr; } }
+    .card{
+      background: linear-gradient(180deg, rgba(16,27,51,.92), rgba(14,23,48,.92));
+      border: 1px solid rgba(34,52,95,.65);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card .hd{
+      padding: 14px 14px 10px;
+      border-bottom: 1px solid rgba(34,52,95,.55);
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .card .hd b{ font-size:14px; }
+    .card .bd{ padding: 14px; }
+    .row{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+    @media (max-width: 540px){ .row{ grid-template-columns:1fr; } }
+
+    label{ display:block; font-size:12px; color:var(--muted); margin-bottom:6px; }
+    input, select, textarea{
+      width:100%; box-sizing:border-box;
+      padding: 11px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(34,52,95,.75);
+      background: rgba(5,10,20,.55);
+      color: var(--txt);
+      outline:none;
+    }
+    textarea{ min-height: 82px; resize: vertical; }
+    input:focus, select:focus, textarea:focus{ border-color: rgba(106,168,255,.95); box-shadow: 0 0 0 3px rgba(106,168,255,.18); }
+    .btns{ display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+    button{
+      border:0; border-radius: 14px;
+      padding: 11px 12px; font-weight:600;
+      background: rgba(106,168,255,.18);
+      color: var(--txt);
+      border: 1px solid rgba(106,168,255,.45);
+      cursor:pointer;
+    }
+    button.primary{ background: rgba(61,220,151,.18); border-color: rgba(61,220,151,.55); }
+    button.danger{ background: rgba(255,107,107,.15); border-color: rgba(255,107,107,.5); }
+    button.ghost{ background: transparent; border-color: rgba(34,52,95,.75); }
+    button:active{ transform: translateY(1px); }
+    .pill{
+      padding: 6px 10px; border-radius: 999px;
+      border: 1px solid rgba(34,52,95,.75);
+      color: var(--muted); font-size: 12px;
+      background: rgba(5,10,20,.35);
+      white-space:nowrap;
+    }
+    .pill.ok{ color: #b9ffe1; border-color: rgba(61,220,151,.55); background: rgba(61,220,151,.12); }
+    .pill.warn{ color: #ffe7b0; border-color: rgba(255,204,102,.55); background: rgba(255,204,102,.12); }
+    .pill.bad{ color: #ffd0d0; border-color: rgba(255,107,107,.55); background: rgba(255,107,107,.12); }
+    .tools{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+    .tools .left, .tools .right{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    .small{ font-size:12px; color:var(--muted); }
+    table{ width:100%; border-collapse: collapse; font-size: 13px; }
+    th, td{ padding: 10px 8px; border-bottom: 1px solid rgba(34,52,95,.45); vertical-align: top; }
+    th{ text-align:left; font-size:12px; color: var(--muted); font-weight: 600; }
+    tr:hover td{ background: rgba(5,10,20,.25); }
+    .mono{ font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .actions{ display:flex; gap:8px; flex-wrap:wrap; }
+    .actions button{ padding: 8px 10px; border-radius: 12px; font-size: 12px; }
+    .footerbar{
+      position: fixed; left:0; right:0; bottom:0; z-index:9;
+      background: rgba(5,10,20,.9);
+      border-top:1px solid rgba(34,52,95,.55);
+      backdrop-filter: blur(12px);
+      padding: 10px 12px;
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .toast{
+      position: fixed; right: 14px; bottom: 78px; z-index: 12;
+      background: rgba(16,27,51,.95);
+      border:1px solid rgba(34,52,95,.75);
+      padding: 10px 12px;
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      color: var(--txt);
+      display:none;
+      max-width: 70vw;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>FixGo / Dr. Auto — Agenda de Citas</h1>
+    <div class="sub">Funciona offline en iPad · Guarda en el dispositivo · Exporta CSV · Genera evento para Calendario (ICS)</div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section class="card">
+        <div class="hd">
+          <b id="formTitle">Nueva cita</b>
+          <span class="pill" id="storeStatus">Almacenamiento: OK</span>
+        </div>
+        <div class="bd">
+          <form id="apptForm">
+            <input type="hidden" id="id" />
+            <div class="row">
+              <div>
+                <label for="marca">Marca</label>
+                <select id="marca" required>
+                  <option value="FixGo">FixGo</option>
+                  <option value="Dr. Auto">Dr. Auto</option>
+                </select>
+              </div>
+              <div>
+                <label for="estado">Estado</label>
+                <select id="estado" required>
+                  <option value="Programada">Programada</option>
+                  <option value="Confirmada">Confirmada</option>
+                  <option value="Atendida">Atendida</option>
+                  <option value="Cancelada">Cancelada</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row">
+              <div>
+                <label for="fecha">Fecha</label>
+                <input id="fecha" type="date" required />
+              </div>
+              <div>
+                <label for="hora">Hora</label>
+                <input id="hora" type="time" required />
+              </div>
+            </div>
+
+            <div class="row">
+              <div>
+                <label for="cliente">Cliente</label>
+                <input id="cliente" placeholder="Ej. Juan Pérez" required />
+              </div>
+              <div>
+                <label for="telefono">Teléfono / WhatsApp</label>
+                <input id="telefono" inputmode="tel" placeholder="Ej. 4441234567" />
+              </div>
+            </div>
+
+            <div class="row">
+              <div>
+                <label for="servicio">Servicio</label>
+                <input id="servicio" placeholder="Ej. Lavado premium / Pulido / Pintura de pieza..." required />
+              </div>
+              <div>
+                <label for="ubicacion">Ubicación</label>
+                <select id="ubicacion">
+                  <option value="En taller">En taller</option>
+                  <option value="A domicilio">A domicilio</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row">
+              <div>
+                <label for="vehiculo">Vehículo</label>
+                <input id="vehiculo" placeholder="Ej. Mazda 3 2020 / Placas..." />
+              </div>
+              <div>
+                <label for="precio">Precio (MXN)</label>
+                <input id="precio" inputmode="decimal" placeholder="Ej. 650" />
+              </div>
+            </div>
+
+            <div>
+              <label for="notas">Notas</label>
+              <textarea id="notas" placeholder="Detalles, referencias, dirección si es a domicilio, etc."></textarea>
+            </div>
+
+            <div class="btns">
+              <button type="submit" class="primary" id="saveBtn">Guardar cita</button>
+              <button type="button" class="ghost" id="clearBtn">Limpiar</button>
+              <button type="button" id="icsBtn">Generar evento (ICS)</button>
+              <button type="button" class="danger" id="deleteBtn" style="display:none;">Eliminar</button>
+            </div>
+
+            <div class="small" style="margin-top:10px;">
+              Tip: En iPad, el botón <b>Generar evento (ICS)</b> descarga un archivo que puedes abrir para agregarlo al Calendario.
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="hd">
+          <b>Agenda</b>
+          <div class="tools">
+            <div class="left">
+              <span class="pill" id="countPill">0 citas</span>
+              <span class="pill warn" id="todayPill">Hoy: 0</span>
+            </div>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="tools" style="margin-bottom:10px;">
+            <div class="left" style="flex:1;">
+              <input id="search" placeholder="Buscar: cliente, teléfono, servicio, vehículo..." />
+            </div>
+            <div class="right">
+              <select id="filterMarca" title="Filtrar por marca">
+                <option value="Todas">Todas</option>
+                <option value="FixGo">FixGo</option>
+                <option value="Dr. Auto">Dr. Auto</option>
+              </select>
+              <select id="filterEstado" title="Filtrar por estado">
+                <option value="Todos">Todos</option>
+                <option value="Programada">Programada</option>
+                <option value="Confirmada">Confirmada</option>
+                <option value="Atendida">Atendida</option>
+                <option value="Cancelada">Cancelada</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="btns" style="margin-top:0; margin-bottom:12px;">
+            <button type="button" id="exportCsvBtn">Exportar CSV</button>
+            <button type="button" class="ghost" id="backupBtn">Respaldo (JSON)</button>
+            <button type="button" class="ghost" id="restoreBtn">Importar respaldo</button>
+          </div>
+
+          <div style="overflow:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Cliente</th>
+                  <th>Servicio</th>
+                  <th>Marca</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="small" style="margin-top:10px;">
+            <span class="mono">Datos guardados solo en este iPad (modo offline). Para sincronizar con tu equipo/PC, luego lo subimos a una versión web con login.</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="footerbar">
+    <div class="small">FixGo / Dr. Auto — Agenda local</div>
+    <div class="small" id="lastSaved">Sin cambios</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  // ===== Utilidades =====
+  const $ = (id) => document.getElementById(id);
+  const KEY = "fixgo_drauto_citas_v1";
+
+  function uid(){
+    return "APT-" + Math.random().toString(16).slice(2) + "-" + Date.now().toString(16);
+  }
+
+  function toast(msg){
+    const t = $("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(toast._tm);
+    toast._tm = setTimeout(()=> t.style.display="none", 2400);
+  }
+
+  function safeParseNumber(v){
+    if(!v) return "";
+    const n = Number(String(v).replace(/[^0-9.]/g,""));
+    return Number.isFinite(n) ? n : "";
+  }
+
+  function dtISO(dateStr, timeStr){
+    // Interpretación local (iPad)
+    const [y,m,d] = dateStr.split("-").map(Number);
+    const [hh,mm] = timeStr.split(":").map(Number);
+    const dt = new Date(y, (m-1), d, hh||0, mm||0, 0);
+    return dt;
+  }
+
+  function formatDateTime(dateStr, timeStr){
+    const dt = dtISO(dateStr, timeStr);
+    return dt.toLocaleString("es-MX", { weekday:"short", year:"numeric", month:"short", day:"2-digit", hour:"2-digit", minute:"2-digit" });
+  }
+
+  function toICS(appt){
+    // Cita de 60 min por defecto
+    const start = dtISO(appt.fecha, appt.hora);
+    const end = new Date(start.getTime() + 60*60*1000);
+
+    const pad = (n)=> String(n).padStart(2,"0");
+    const fmt = (d)=> (
+      d.getUTCFullYear() +
+      pad(d.getUTCMonth()+1) +
+      pad(d.getUTCDate()) + "T" +
+      pad(d.getUTCHours()) +
+      pad(d.getUTCMinutes()) +
+      pad(d.getUTCSeconds()) + "Z"
+    );
+
+    const summary = `${appt.marca} — ${appt.servicio} (${appt.cliente})`;
+    const desc = [
+      `Cliente: ${appt.cliente}`,
+      `Tel: ${appt.telefono||"-"}`,
+      `Vehículo: ${appt.vehiculo||"-"}`,
+      `Ubicación: ${appt.ubicacion||"-"}`,
+      `Estado: ${appt.estado||"-"}`,
+      `Precio: ${appt.precio!=="" ? "$"+appt.precio+" MXN" : "-"}`,
+      "",
+      `Notas: ${appt.notas||""}`
+    ].join("\\n");
+
+    return [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//FixGoDrAuto//Agenda//ES",
+      "CALSCALE:GREGORIAN",
+      "BEGIN:VEVENT",
+      `UID:${appt.id}`,
+      `DTSTAMP:${fmt(new Date())}`,
+      `DTSTART:${fmt(start)}`,
+      `DTEND:${fmt(end)}`,
+      `SUMMARY:${escapeICS(summary)}`,
+      `DESCRIPTION:${escapeICS(desc)}`,
+      "END:VEVENT",
+      "END:VCALENDAR"
+    ].join("\r\n");
+  }
+
+  function escapeICS(s){
+    return String(s||"")
+      .replace(/\\/g,"\\\\")
+      .replace(/\n/g,"\\n")
+      .replace(/,/g,"\\,")
+      .replace(/;/g,"\\;");
+  }
+
+  function download(filename, content, mime="text/plain"){
+    const blob = new Blob([content], {type:mime});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=> URL.revokeObjectURL(url), 1500);
+  }
+
+  // ===== Datos =====
+  function load(){
+    try{
+      const raw = localStorage.getItem(KEY);
+      return raw ? JSON.parse(raw) : [];
+    }catch(e){
+      $("storeStatus").textContent = "Almacenamiento: Error";
+      $("storeStatus").className = "pill bad";
+      return [];
+    }
+  }
+
+  function save(list){
+    localStorage.setItem(KEY, JSON.stringify(list));
+    $("lastSaved").textContent = "Guardado: " + new Date().toLocaleString("es-MX");
+  }
+
+  function sortByDate(list){
+    return list.slice().sort((a,b)=>{
+      const da = dtISO(a.fecha, a.hora).getTime();
+      const db = dtISO(b.fecha, b.hora).getTime();
+      return da - db;
+    });
+  }
+
+  // ===== Render =====
+  function statusPillClass(st){
+    if(st==="Atendida") return "pill ok";
+    if(st==="Confirmada") return "pill warn";
+    if(st==="Cancelada") return "pill bad";
+    return "pill";
+  }
+
+  function render(){
+    const q = $("search").value.trim().toLowerCase();
+    const fm = $("filterMarca").value;
+    const fe = $("filterEstado").value;
+
+    const all = load();
+    const today = new Date();
+    const todayKey = today.toISOString().slice(0,10);
+
+    const filtered = sortByDate(all).filter(a=>{
+      const hay = [a.cliente,a.telefono,a.servicio,a.vehiculo,a.notas,a.marca,a.estado].join(" ").toLowerCase();
+      if(q && !hay.includes(q)) return false;
+      if(fm!=="Todas" && a.marca!==fm) return false;
+      if(fe!=="Todos" && a.estado!==fe) return false;
+      return true;
+    });
+
+    $("countPill").textContent = `${filtered.length} cita${filtered.length===1?"":"s"}`;
+    const hoy = all.filter(a=> a.fecha===todayKey && a.estado!=="Cancelada").length;
+    $("todayPill").textContent = `Hoy: ${hoy}`;
+
+    const tb = $("tbody");
+    tb.innerHTML = "";
+
+    if(filtered.length===0){
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td colspan="6" class="small" style="padding:14px;">No hay citas con esos filtros.</td>`;
+      tb.appendChild(tr);
+      return;
+    }
+
+    for(const a of filtered){
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>
+          <div>${formatDateTime(a.fecha, a.hora)}</div>
+          <div class="mono">${a.ubicacion || ""}${a.precio!=="" ? " · $" + a.precio : ""}</div>
+        </td>
+        <td>
+          <div><b>${escapeHTML(a.cliente)}</b></div>
+          <div class="mono">${escapeHTML(a.telefono||"")}</div>
+        </td>
+        <td>
+          <div>${escapeHTML(a.servicio)}</div>
+          <div class="mono">${escapeHTML(a.vehiculo||"")}</div>
+        </td>
+        <td>${escapeHTML(a.marca)}</td>
+        <td><span class="${statusPillClass(a.estado)}">${escapeHTML(a.estado)}</span></td>
+        <td>
+          <div class="actions">
+            <button type="button" onclick="editAppt('${a.id}')">Editar</button>
+            <button type="button" onclick="quickStatus('${a.id}','Confirmada')">Confirmar</button>
+            <button type="button" onclick="quickStatus('${a.id}','Atendida')">Atendida</button>
+            <button type="button" class="danger" onclick="quickStatus('${a.id}','Cancelada')">Cancelar</button>
+            <button type="button" class="ghost" onclick="openWhats('${a.telefono||""}','${escapeJS(a.cliente)}','${escapeJS(a.servicio)}','${a.fecha}','${a.hora}')">Whats</button>
+          </div>
+        </td>
+      `;
+      tb.appendChild(tr);
+    }
+  }
+
+  function escapeHTML(s){
+    return String(s||"").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function escapeJS(s){
+    return String(s||"").replace(/['\\]/g, m => "\\"+m);
+  }
+
+  // ===== Acciones =====
+  window.editAppt = function(id){
+    const list = load();
+    const a = list.find(x=>x.id===id);
+    if(!a) return;
+
+    $("formTitle").textContent = "Editar cita";
+    $("saveBtn").textContent = "Actualizar cita";
+    $("deleteBtn").style.display = "inline-block";
+
+    $("id").value = a.id;
+    $("marca").value = a.marca;
+    $("estado").value = a.estado;
+    $("fecha").value = a.fecha;
+    $("hora").value = a.hora;
+    $("cliente").value = a.cliente;
+    $("telefono").value = a.telefono || "";
+    $("servicio").value = a.servicio;
+    $("ubicacion").value = a.ubicacion || "En taller";
+    $("vehiculo").value = a.vehiculo || "";
+    $("precio").value = a.precio!=="" ? a.precio : "";
+    $("notas").value = a.notas || "";
+
+    toast("Editando cita");
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+
+  window.quickStatus = function(id, st){
+    const list = load();
+    const idx = list.findIndex(x=>x.id===id);
+    if(idx<0) return;
+    list[idx].estado = st;
+    save(list);
+    render();
+    toast("Estado: " + st);
+  }
+
+  window.openWhats = function(tel, cliente, servicio, fecha, hora){
+    const digits = String(tel||"").replace(/\D/g,"");
+    const msg = `Hola ${cliente}. Te confirmo tu cita para: ${servicio} el ${fecha} a las ${hora}. — FixGo / Dr. Auto`;
+    const url = digits
+      ? `https://wa.me/52${digits}?text=${encodeURIComponent(msg)}`
+      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    window.open(url, "_blank");
+  }
+
+  function resetForm(){
+    $("formTitle").textContent = "Nueva cita";
+    $("saveBtn").textContent = "Guardar cita";
+    $("deleteBtn").style.display = "none";
+
+    $("id").value = "";
+    $("marca").value = "FixGo";
+    $("estado").value = "Programada";
+    $("fecha").value = new Date().toISOString().slice(0,10);
+    $("hora").value = "10:00";
+    $("cliente").value = "";
+    $("telefono").value = "";
+    $("servicio").value = "";
+    $("ubicacion").value = "En taller";
+    $("vehiculo").value = "";
+    $("precio").value = "";
+    $("notas").value = "";
+  }
+
+  // ===== Eventos UI =====
+  $("apptForm").addEventListener("submit", (e)=>{
+    e.preventDefault();
+    const list = load();
+
+    const appt = {
+      id: $("id").value || uid(),
+      marca: $("marca").value,
+      estado: $("estado").value,
+      fecha: $("fecha").value,
+      hora: $("hora").value,
+      cliente: $("cliente").value.trim(),
+      telefono: $("telefono").value.trim(),
+      servicio: $("servicio").value.trim(),
+      ubicacion: $("ubicacion").value,
+      vehiculo: $("vehiculo").value.trim(),
+      precio: safeParseNumber($("precio").value),
+      notas: $("notas").value.trim()
+    };
+
+    if(!appt.fecha || !appt.hora || !appt.cliente || !appt.servicio){
+      toast("Faltan campos obligatorios");
+      return;
+    }
+
+    const existingIdx = list.findIndex(x=>x.id===appt.id);
+    if(existingIdx >= 0) list[existingIdx] = appt;
+    else list.push(appt);
+
+    save(list);
+    render();
+    resetForm();
+    toast(existingIdx>=0 ? "Cita actualizada" : "Cita guardada");
+  });
+
+  $("clearBtn").addEventListener("click", ()=>{
+    resetForm();
+    toast("Formulario limpio");
+  });
+
+  $("deleteBtn").addEventListener("click", ()=>{
+    const id = $("id").value;
+    if(!id) return;
+    const list = load().filter(x=>x.id!==id);
+    save(list);
+    render();
+    resetForm();
+    toast("Cita eliminada");
+  });
+
+  $("icsBtn").addEventListener("click", ()=>{
+    const id = $("id").value;
+    let appt;
+
+    if(id){
+      appt = load().find(x=>x.id===id);
+    }
+    if(!appt){
+      // Generar desde el form actual (aunque no esté guardado)
+      appt = {
+        id: uid(),
+        marca: $("marca").value,
+        estado: $("estado").value,
+        fecha: $("fecha").value,
+        hora: $("hora").value,
+        cliente: $("cliente").value.trim(),
+        telefono: $("telefono").value.trim(),
+        servicio: $("servicio").value.trim(),
+        ubicacion: $("ubicacion").value,
+        vehiculo: $("vehiculo").value.trim(),
+        precio: safeParseNumber($("precio").value),
+        notas: $("notas").value.trim()
+      };
+    }
+
+    if(!appt.fecha || !appt.hora || !appt.cliente || !appt.servicio){
+      toast("Completa fecha, hora, cliente y servicio");
+      return;
+    }
+
+    const ics = toICS(appt);
+    const fname = `cita_${appt.marca}_${appt.fecha}_${appt.hora.replace(":","")}.ics`.replace(/\s+/g,"_");
+    download(fname, ics, "text/calendar");
+    toast("ICS generado (abre el archivo para agregar al Calendario)");
+  });
+
+  $("search").addEventListener("input", render);
+  $("filterMarca").addEventListener("change", render);
+  $("filterEstado").addEventListener("change", render);
+
+  $("exportCsvBtn").addEventListener("click", ()=>{
+    const list = sortByDate(load());
+    const headers = ["id","marca","estado","fecha","hora","cliente","telefono","servicio","ubicacion","vehiculo","precio","notas"];
+    const lines = [headers.join(",")];
+
+    for(const a of list){
+      const row = headers.map(h => csvCell(a[h]));
+      lines.push(row.join(","));
+    }
+    download(`citas_fixgo_drauto_${new Date().toISOString().slice(0,10)}.csv`, lines.join("\n"), "text/csv");
+    toast("CSV exportado");
+  });
+
+  function csvCell(v){
+    const s = String(v ?? "");
+    if(/[,"\n]/.test(s)) return `"${s.replace(/"/g,'""')}"`;
+    return s;
+  }
+
+  $("backupBtn").addEventListener("click", ()=>{
+    const data = JSON.stringify(load(), null, 2);
+    download(`backup_citas_${new Date().toISOString().slice(0,10)}.json`, data, "application/json");
+    toast("Respaldo descargado");
+  });
+
+  $("restoreBtn").addEventListener("click", ()=>{
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = "application/json";
+    inp.onchange = async () => {
+      const file = inp.files && inp.files[0];
+      if(!file) return;
+      try{
+        const txt = await file.text();
+        const data = JSON.parse(txt);
+        if(!Array.isArray(data)) throw new Error("Formato inválido");
+        save(data);
+        render();
+        resetForm();
+        toast("Respaldo importado");
+      }catch(e){
+        toast("No se pudo importar: " + e.message);
+      }
+    };
+    inp.click();
+  });
+
+  // ===== Init =====
+  (function init(){
+    // defaults
+    resetForm();
+    // storage check
+    try{
+      localStorage.setItem("__test","1");
+      localStorage.removeItem("__test");
+      $("storeStatus").textContent = "Almacenamiento: OK";
+      $("storeStatus").className = "pill ok";
+    }catch(e){
+      $("storeStatus").textContent = "Almacenamiento: No disponible";
+      $("storeStatus").className = "pill bad";
+    }
+    render();
+  })();
+</script>
+</body>
+</html>
